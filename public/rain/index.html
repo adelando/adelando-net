@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rain Save Point Uploader</title>
+<meta name="description" content="A private tool that uploads the Rain Save Point channel's own rain ambience videos to YouTube.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Bricolage Grotesque";src:url("/fonts/bricolage-grotesque.woff2") format("woff2");font-weight:200 800;font-display:swap}
+:root{--bg:#070711;--surface:#0f0f24;--cyan:#00d4ff;--text:#e8e8ff;--text-2:#9a9ac8;--line:rgb(255 255 255/.08)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 "Bricolage Grotesque","Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:56px 24px 80px}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:21px;margin:36px 0 8px}
+p,li{color:var(--text-2)} strong{color:var(--text)}
+a{color:var(--cyan)}
+.lead{font-size:19px;color:var(--text)}
+.meta{color:var(--text-2);font-size:15px;margin-bottom:28px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:22px 0}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:15px;color:var(--text-2)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Rain Save Point Uploader</h1>
+<p class="meta">A private publishing tool for the Rain Save Point YouTube channel</p>
+<p class="lead">Rain Save Point publishes long, relaxing rain and storm ambience videos set in original, gaming-inspired scenes.</p>
+<p>The Rain Save Point Uploader is a small private tool that runs on the channel owner's own home server. It uses the official YouTube Data API and YouTube Analytics API to:</p>
+<ul>
+<li>upload the channel's own finished videos, with their titles, descriptions, tags and thumbnails;</li>
+<li>check that uploads finished processing; and</li>
+<li>read the channel's own view and watch-time statistics to plan future videos.</li>
+</ul>
+<div class="card"><p style="margin:0">The tool is used only by the channel owner, on the owner's own channel. It is not offered to other people, and it never accesses anyone else's YouTube account or data.</p></div>
+<p>Watch the channel on YouTube: <a href="https://www.youtube.com/@RainSavePoint">youtube.com/@RainSavePoint</a></p>
+<p>How data is handled: <a href="/rain/privacy">privacy policy</a>.</p>
+
+<footer><a href="/rain/">Rain Save Point Uploader</a> · <a href="/rain/privacy">Privacy policy</a> · <a href="/">adelando.net</a></footer>
+</main>
+</body>
+</html>
