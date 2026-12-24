@@ -52,7 +52,7 @@ Open http://localhost:8000. The site rebuilds whenever you save a file; refresh 
 
 ## Publishing (Cloudflare Workers)
 
-`wrangler.jsonc` tells Cloudflare to serve the `dist/` folder as static files.
+`wrangler.jsonc` tells Cloudflare to serve the `dist/` folder as static files, and to run `worker/index.mjs` for `/api/*`.
 
 | Branch        | What a push does                                              |
 | ------------- | ------------------------------------------------------------- |
@@ -88,12 +88,34 @@ npm run deploy    # publish the live site
 npm run preview   # upload a dev preview without touching the live site
 ```
 
+## The traffic globe (`/traffic`)
+
+The page is `trafficPage` in `src/pages.mjs`, with its code in `src/traffic/`. Its figures come from `/api/traffic`, a small Cloudflare Worker in `worker/index.mjs`. The Worker fetches and caches:
+
+| Source | Used for | Needs a token |
+| ------ | -------- | ------------- |
+| [Cloudflare Radar](https://radar.cloudflare.com/) | human and bot traffic, attack routes, confirmed outages | Yes, free |
+| [IODA](https://ioda.inetintel.cc.gatech.edu/) | drops detected in the last day | No |
+
+Without the token the page still works, but it only shows outages and says traffic isn't connected.
+
+**Add the token**
+
+1. In Cloudflare, create a Custom Token with the permission **Account → Radar → Read**.
+2. Open **Workers & Pages → adelando-net → Settings → Variables and Secrets** and add a **Secret** named `RADAR_API_TOKEN`. Cloudflare only offers this once a version with the Worker code is live.
+
+Never put the token in this repo. To try it on your computer, set `RADAR_API_TOKEN` in your terminal before `npm run dev`.
+
+Radar's data licence (CC BY-NC 4.0) needs the credit at the bottom of the page to stay, and doesn't allow commercial use.
+
 ## What's in the repo
 
 ```
 content/     the words and data: projects, downloads, site settings
 public/      files copied to the site as-is: images, fonts, demo pages, favicon
 src/         page templates, the stylesheet and the script
+worker/      live data for the traffic globe
+tools/       regenerates the globe's map (rarely needed)
 build.mjs    turns the above into dist/
 dist/        the finished site (generated, not committed)
 ```

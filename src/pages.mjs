@@ -46,7 +46,7 @@ export function layout(ctx, page) {
 <meta name="twitter:card" content="summary_large_image">
 ${page.noindex ? '<meta name="robots" content="noindex">\n' : ""}<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/projects/*"}}]},"eagerness":"moderate"}]}</script>
 <script src="${assets.js}" defer></script>
-</head>
+${page.head || ""}</head>
 <body data-github-user="${esc(site.githubUser)}">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
@@ -266,6 +266,97 @@ ${githubSection(site)}`;
     file: "projects.html",
     title: "Projects",
     description: "Projects by Adelando — Homeward, Gamified Health RPG, Turnkeeper, audio visualizers and tools — plus every public GitHub repository.",
+    body,
+  };
+}
+
+/* ───────────────────────── Traffic globe ───────────────────────── */
+
+export function trafficPage({ assets }) {
+  const view = (value, label, on) =>
+    `<label class="tg-seg"><input type="radio" name="tg-view" value="${value}"${on ? " checked" : ""}><span>${label}</span></label>`;
+  const layer = (name, label, note, on = true) =>
+    `<label class="tg-layer tg-key-${name}"><input type="checkbox" data-layer="${name}"${on ? " checked" : ""}><span class="tg-switch" aria-hidden="true"></span><span><b>${label}</b><small>${note}</small></span></label>`;
+  const list = (id, title, note) => `<div class="tg-list">
+      <h2>${title}</h2>
+      <p>${note}</p>
+      <ol id="${id}"><li class="tg-none">Loading…</li></ol>
+    </div>`;
+
+  const body = `<div id="tg" data-globe="${assets.trafficData}">
+<section class="tg-stage" aria-label="Live internet traffic globe">
+  <canvas id="tg-canvas" tabindex="0" aria-label="Globe. Arrow keys turn it, plus and minus zoom, Escape clears the selected country. The same figures are listed below."></canvas>
+
+  <div class="tg-top">
+    <h1>Internet traffic</h1>
+    <p class="tg-status" id="tg-status" role="status">Loading live data…</p>
+    <div class="tg-split" id="tg-split" hidden>
+      <div class="tg-nums"><span class="tg-human"><b id="tg-human"></b> human</span><span class="tg-bot"><b id="tg-bot"></b> bots</span></div>
+      <svg id="tg-day" viewBox="0 0 240 56" preserveAspectRatio="none" role="img" aria-label="Share of bot traffic each hour over the last day"></svg>
+      <p class="tg-day-note" id="tg-day-note"></p>
+    </div>
+  </div>
+
+  <button class="btn btn-quiet tg-open" id="tg-open" type="button" aria-expanded="false" aria-controls="tg-panel">${icon("layers", 16)}Layers</button>
+  <div class="tg-panel" id="tg-panel">
+    <fieldset>
+      <legend>Colour countries by</legend>
+      <div class="tg-segs">${view("both", "Both", true)}${view("human", "Humans")}${view("bots", "Bots")}</div>
+      <div class="tg-scale" id="tg-scale"><i></i><span></span><span></span></div>
+    </fieldset>
+    <fieldset>
+      <legend>Layers</legend>
+      ${layer("arcs", "Traffic flow", "Illustrative routes, real volumes")}
+      ${layer("attacks", "Attacks", "Real country-to-country routes")}
+      ${layer("outages", "Outages", "Confirmed and detected")}
+      ${layer("night", "Day and night", "Where the sun is right now")}
+      ${layer("borders", "Borders", "Country outlines")}
+    </fieldset>
+  </div>
+
+  <div class="tg-card" id="tg-card" hidden></div>
+  <div class="tg-tip" id="tg-tip" hidden></div>
+
+  <div class="tg-controls">
+    <button type="button" id="tg-spin" aria-pressed="true"><span class="tg-pause">${icon("pause", 18)}Pause</span><span class="tg-play">${icon("play", 18)}Spin</span></button>
+    <button type="button" id="tg-out" aria-label="Zoom out">${icon("minus", 18)}</button>
+    <button type="button" id="tg-in" aria-label="Zoom in">${icon("plus", 18)}</button>
+    <button type="button" id="tg-reset" aria-label="Reset the view">${icon("retry", 17)}</button>
+  </div>
+</section>
+
+<section class="wrap section tg-lists">
+  ${list("tg-outages", "Outages", "Now and in the last day. Pick one to find it on the globe.")}
+  ${list("tg-humans", "Most human traffic", "Share of the world's human requests.")}
+  ${list("tg-bots", "Most bot traffic", "Share of the world's automated requests.")}
+  ${list("tg-attacks", "Biggest attack routes", "Share of web attacks Cloudflare blocked.")}
+</section>
+
+<section class="wrap section tg-about">
+  <h2 class="section-title">What's real here</h2>
+  <dl>
+    <dt>Real figures</dt>
+    <dd>Country colours, the human and bot split, attack routes, outages and the day and night line all come from live sources. This page checks for new figures every few minutes. The traffic and attack figures cover a rolling 24 hours.</dd>
+    <dt>Illustrative</dt>
+    <dd>The blue and pink traffic arcs. Nobody publishes where every request goes, so each arc starts in a country picked by its real share of traffic, and where it lands is a guess weighted the same way. Attack arcs join real pairs of countries, though the exact spots inside each country are random.</dd>
+    <dt>What it can't see</dt>
+    <dd>Traffic figures only cover requests that pass through Cloudflare. That's a large slice of the web, not all of it.</dd>
+    <dt>Detected drops</dt>
+    <dd>A detected drop means part of a country's networks stopped answering or vanished from global routing. It's an automatic reading, so small ones may just be maintenance. Confirmed outages have been checked by Cloudflare's team.</dd>
+  </dl>
+  <p class="tg-credit">Traffic, attacks and confirmed outages: <a href="https://radar.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Radar</a> (CC BY-NC 4.0). Detected drops: <a href="https://ioda.inetintel.cc.gatech.edu/" target="_blank" rel="noopener">IODA</a>, © Georgia Tech Research Corporation. Map: Natural Earth.</p>
+</section>
+</div>`;
+
+  return {
+    path: "/traffic",
+    file: "traffic.html",
+    title: "Live internet traffic globe",
+    description: "A live globe of internet traffic: human and bot activity by country, outages and attack routes. Spin it, pause it and switch layers on and off.",
+    head: `<link rel="stylesheet" href="${assets.trafficCss}">
+<link rel="modulepreload" href="${assets.trafficGlobe}">
+<script type="module" src="${assets.trafficJs}"></script>
+`,
     body,
   };
 }

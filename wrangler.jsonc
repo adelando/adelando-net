@@ -2,11 +2,16 @@
   // Cloudflare Workers config: serves the built ./dist folder as a static site.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "adelando-net",
+  // Only answers /api/*: live data for the globe at /traffic.
+  "main": "./worker/index.mjs",
   "compatibility_date": "2026-11-01",
   // Lets Cloudflare give each uploaded version (dev previews) its own URL.
   "preview_urls": true,
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     // /projects serves projects.html; old /projects.html links redirect to it.
     "html_handling": "auto-trailing-slash",
     // Unknown URLs get dist/404.html with a real 404 status.

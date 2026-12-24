@@ -23,8 +23,12 @@ const LINK_TYPES = ["demo", "github", "download"];
 const load = async (rel) =>
   (await import(pathToFileURL(join(ROOT, rel)).href + `?t=${Date.now()}`)).default;
 
+// Pages built from src/pages.mjs, so links to them aren't reported as missing.
+const BUILT_PAGES = ["/", "/projects", "/downloads", "/about", "/traffic"];
+
 const inPublic = (url) => {
   const clean = url.split(/[?#]/)[0];
+  if (BUILT_PAGES.includes(clean)) return true;
   const p = join(PUBLIC, clean);
   return existsSync(p) || existsSync(join(p, "index.html"));
 };
@@ -102,11 +106,20 @@ async function build() {
   await cp(PUBLIC, DIST, { recursive: true });
 
   // CSS and JS get a fingerprint in their filename so browsers can cache them forever.
+  // globe.js comes before page.js, which imports it by its fingerprinted name.
   const assets = {};
-  for (const [key, file] of [["css", "site.css"], ["js", "site.js"]]) {
-    const source = await readFile(join(ROOT, "src", file));
+  for (const [key, file] of [
+    ["css", "site.css"],
+    ["js", "site.js"],
+    ["trafficData", "traffic/globe-data.json"],
+    ["trafficCss", "traffic/traffic.css"],
+    ["trafficGlobe", "traffic/globe.js"],
+    ["trafficJs", "traffic/page.js"],
+  ]) {
+    let source = await readFile(join(ROOT, "src", file), "utf8");
+    if (key === "trafficJs") source = source.replace("./globe.js", assets.trafficGlobe);
     const hash = createHash("sha256").update(source).digest("hex").slice(0, 10);
-    const name = file.replace(".", `.${hash}.`);
+    const name = file.replace("/", "-").replace(/\.(\w+)$/, `.${hash}.$1`);
     await writeFile(join(DIST, "assets", name), source);
     assets[key] = `/assets/${name}`;
   }
@@ -117,6 +130,7 @@ async function build() {
     pages.projectsPage(ctx),
     pages.downloadsPage(ctx),
     pages.aboutPage(ctx),
+    pages.trafficPage(ctx),
     pages.notFoundPage(ctx),
   ];
   for (const page of built) await writeFile(join(DIST, page.file), pages.layout(ctx, page));
@@ -156,6 +170,15 @@ function serve(port = 8000) {
   createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (path.includes("..")) return res.writeHead(400).end();
+    if (path.startsWith("/api/")) {
+      // Same code Cloudflare runs. Set RADAR_API_TOKEN in your terminal to see Radar data.
+      const { default: worker } = await import("./worker/index.mjs");
+      const answer = await worker.fetch(new Request(`http://localhost${req.url}`, { method: req.method }), {
+        RADAR_API_TOKEN: process.env.RADAR_API_TOKEN,
+        ASSETS: { fetch: () => new Response("Not found", { status: 404 }) },
+      });
+      return res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(await answer.text());
+    }
     const redirect = redirects().find(([from]) => from === path);
     if (redirect) return res.writeHead(Number(redirect[2]) || 302, { location: redirect[1] }).end();
     const candidates = [join(DIST, path), join(DIST, path + ".html"), join(DIST, path, "index.html")];
