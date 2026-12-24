@@ -7,7 +7,6 @@
   "compatibility_date": "2026-11-01",
   // Lets Cloudflare give each uploaded version (dev previews) its own URL.
   "preview_urls": true,
-  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

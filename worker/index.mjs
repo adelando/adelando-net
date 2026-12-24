@@ -109,7 +109,7 @@ async function confirmedOutages(env) {
    Uses the alert feed, where each entry gives the level now against the usual one.
    IODA's "events" feed looks handier but at times lists dozens of countries as down
    from the same second, which is a measuring glitch and not an outage. */
-export function dropsFromAlerts(alerts, now) {
+function dropsFromAlerts(alerts, now) {
   const groups = new Map();
   for (const a of alerts) {
     const k = `${a.entity.code} ${a.datasource}`;
@@ -148,7 +148,7 @@ async function detectedDrops() {
   return dropsFromAlerts((await Promise.all([feed("bgp"), feed("ping-slash24")])).flat(), now);
 }
 
-export async function trafficReport(env) {
+async function trafficReport(env) {
   const [t, a, c, d] = await Promise.all([
     cached("traffic", 10 * MIN, () => traffic(env)),
     cached("attacks", 10 * MIN, () => attacks(env)),
