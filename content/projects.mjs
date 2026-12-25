@@ -32,6 +32,19 @@
 
 export default [
   {
+    title: "Live Internet Traffic Globe",
+    description:
+      "A globe you can spin that shows the internet right now: human and bot traffic by country, attack routes and outages, with layers to switch on and off.",
+    icon: "🌐",
+    accent: "cyan",
+    tags: ["JavaScript", "WebGL", "Cloudflare"],
+    featured: true,
+    links: [
+      { type: "demo", url: "/traffic", label: "Open the globe" },
+      { type: "github", url: "https://github.com/adelando/adelando-net" },
+    ],
+  },
+  {
     title: "Homeward",
     description:
       "An app for iOS and Android that shows when events fall on your FIFO roster. Add birthdays and events and see which ones you'll have off. Built for FIFO workers by a FIFO worker.",
