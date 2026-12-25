@@ -7,6 +7,8 @@
   "compatibility_date": "2026-11-01",
   // Lets Cloudflare give each uploaded version (dev previews) its own URL.
   "preview_urls": true,
+  // Required by `wrangler preview`, which Cloudflare runs for every non-main branch.
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
