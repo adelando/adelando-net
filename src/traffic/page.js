@@ -104,6 +104,22 @@ function why(section, what) {
   return `${what} isn't answering right now. This page will keep trying.`;
 }
 
+function showRecords() {
+  const top = report?.records?.data;
+  const box = $("#tg-records");
+  box.hidden = !top || !$('[data-layer="records"]').checked;
+  if (top) {
+    const line = (r, order) => el("p", {},
+      el("span", { textContent: `Busiest day: ${new Date(r.day).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` }),
+      ...order.map(([name, cls, v]) => el("span", { className: cls, textContent: `${name}: ${v.toFixed(1)}%` })));
+    const both = (people, bots) => [["Humans", "is-human", people], ["Bots", "is-bot", bots]];
+    box.replaceChildren(
+      line(top.human, both(top.human.share, 100 - top.human.share)),
+      line(top.bots, both(100 - top.bots.share, top.bots.share).reverse()));
+  }
+  globe?.refit();
+}
+
 function write() {
   const t = T();
   const { traffic, attacks, confirmed, drops } = report;
@@ -119,14 +135,7 @@ function write() {
   if (t) {
     $("#tg-human").textContent = `${(100 - t.botShare).toFixed(1)}%`;
     $("#tg-bot").textContent = `${t.botShare.toFixed(1)}%`;
-    for (const [id, top] of [["#tg-human-top", report.records?.data?.human], ["#tg-bot-top", report.records?.data?.bots]]) {
-      const note = $(id);
-      note.hidden = !top;
-      if (top) {
-        const day = new Date(top.day).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-        note.replaceChildren("Busiest day", el("br"), day, el("br"), `${top.share.toFixed(1)}% of traffic`);
-      }
-    }
+    showRecords();
     const b = t.hours.bot;
     if (b.length > 1) {
       const lo = Math.min(...b), hi = Math.max(...b), pad = Math.max(1, (hi - lo) * 0.2);
@@ -172,6 +181,7 @@ function facts(code) {
   return rows;
 }
 function select(code) {
+  if (document.documentElement.classList.contains("tg-bare")) code = null;
   chosen = code;
   globe?.select(code);
   const card = $("#tg-card");
@@ -194,8 +204,8 @@ function select(code) {
 
 function hover(code, x, y) {
   const tip = $("#tg-tip");
-  tip.hidden = !code;
-  if (!code) return;
+  tip.hidden = !code || document.documentElement.classList.contains("tg-bare");
+  if (tip.hidden) return;
   const c = country(code);
   tip.textContent = nameOf(code) + (c?.botPart != null ? `, ${pct(c.botPart)} bots` : "");
   const box = $(".tg-stage").getBoundingClientRect();
@@ -234,6 +244,12 @@ async function start() {
     const data = await (await fetch($("#tg").dataset.globe)).json();
     globe = createGlobe($("#tg-canvas"), data, { onHover: hover, onSelect: select });
   } catch (err) { console.error(err); }
+  globe?.insets(() => {
+    // How much of the top and bottom the text and buttons cover on a phone.
+    if (document.documentElement.classList.contains("tg-bare")) return null;
+    const stage = $(".tg-stage").getBoundingClientRect();
+    return { top: $(".tg-top").getBoundingClientRect().bottom - stage.top, bottom: stage.bottom - $(".tg-controls").getBoundingClientRect().top };
+  });
   if (!globe) $("#tg").classList.add("no-globe");
 
   const spin = $("#tg-spin");
@@ -243,7 +259,7 @@ async function start() {
   $("#tg-out").onclick = () => globe?.zoom(1 / 1.35);
   $("#tg-reset").onclick = () => { select(null); globe?.reset(); };
   document.querySelectorAll("[data-layer]").forEach((box) => {
-    const apply = () => { globe?.layer(box.dataset.layer, box.checked); if (box.dataset.layer === "outages" && report) globe?.outages(outages()); };
+    const apply = () => { globe?.layer(box.dataset.layer, box.checked); if (box.dataset.layer === "outages" && report) globe?.outages(outages()); if (box.dataset.layer === "records") showRecords(); };
     box.onchange = apply;
     if (calm && box.dataset.layer === "arcs") box.checked = false;
     apply();
@@ -251,6 +267,17 @@ async function start() {
   document.querySelectorAll('[name="tg-view"]').forEach((r) => { r.onchange = () => { view = r.value; paint(); if (globe) setFlows(); }; });
   const open = $("#tg-open");
   open.onclick = () => open.setAttribute("aria-expanded", $("#tg-panel").classList.toggle("is-open"));
+  const bare = (on) => {
+    if (on) select(null);
+    document.documentElement.classList.toggle("tg-bare", on);
+    $("#tg-panel").classList.remove("is-open");
+    open.setAttribute("aria-expanded", false);
+    globe?.refit();
+    if (on) $("#tg-bare-off").focus({ preventScroll: true });
+  };
+  $("#tg-bare-on").onclick = () => bare(true);
+  $("#tg-bare-off").onclick = () => bare(false);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") bare(false); });
   if (calm) setSpin(false);
   refresh();
 }

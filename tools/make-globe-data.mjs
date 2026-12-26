@@ -24,6 +24,14 @@ for (const f of feature(topo, topo.objects.countries).features) {
     const g = { type: "Polygon", coordinates: c };
     return { g, area: geoArea(g), b: geoBounds(g) };
   });
+  // Some countries are split up (Australia's reef territories share its code): keep one entry each.
+  const same = code && countries.find((c) => c.code === code);
+  if (same) {
+    same.polys.push(...polys);
+    same.polys.sort((a, b) => b.area - a.area);
+    same.center = geoCentroid(same.polys[0].g);
+    continue;
+  }
   polys.sort((a, b) => b.area - a.area);
   countries.push({ code, polys, center: geoCentroid(polys[0].g), dots: 0 });
 }

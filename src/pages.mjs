@@ -292,7 +292,8 @@ export function trafficPage({ assets }) {
     <p class="tg-status" id="tg-status" role="status">Loading live data…</p>
     <p class="tg-nogl">This browser can't draw the globe because 3D graphics (WebGL 2) are off. The live figures are below.</p>
     <div class="tg-split" id="tg-split" hidden>
-      <div class="tg-nums"><span class="tg-human"><b id="tg-human"></b> human<small id="tg-human-top" hidden></small></span><span class="tg-bot"><b id="tg-bot"></b> bots<small id="tg-bot-top" hidden></small></span></div>
+      <div class="tg-nums"><span class="tg-human"><b id="tg-human"></b> human</span><span class="tg-bot"><b id="tg-bot"></b> bots</span></div>
+      <div class="tg-records" id="tg-records" hidden></div>
       <svg id="tg-day" viewBox="0 0 240 56" preserveAspectRatio="none" role="img" aria-label="Share of bot traffic each hour over the last day"></svg>
       <p class="tg-day-note" id="tg-day-note"></p>
     </div>
@@ -312,12 +313,15 @@ export function trafficPage({ assets }) {
       ${layer("outages", "Outages", "Confirmed and detected")}
       ${layer("night", "Day and night", "Where the sun is right now")}
       ${layer("borders", "Borders", "Country outlines")}
+      ${layer("records", "Busiest days", "Record days for humans and bots")}
     </fieldset>
+    <button class="btn btn-quiet tg-bare-on" id="tg-bare-on" type="button">Show only the globe</button>
   </div>
 
   <div class="tg-card" id="tg-card" hidden></div>
   <div class="tg-tip" id="tg-tip" hidden></div>
 
+  <button class="tg-bare-off" id="tg-bare-off" type="button" aria-label="Show the text and menus again">${icon("close", 18)}</button>
   <div class="tg-controls">
     <button type="button" id="tg-spin" aria-pressed="true"><span class="tg-pause">${icon("pause", 18)}Pause</span><span class="tg-play">${icon("play", 18)}Spin</span></button>
     <button type="button" id="tg-out" aria-label="Zoom out">${icon("minus", 18)}</button>

@@ -26,7 +26,22 @@
 .tg-split { margin-top: 24px; }
 .tg-nums { display: flex; gap: 22px; color: var(--text-2); }
 .tg-nums b { display: block; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.tg-nums small { display: block; margin-top: 8px; font-size: 0.82rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.tg-records { margin-top: 12px; display: grid; gap: 4px; white-space: nowrap; font-size: 0.78rem; line-height: 1.4; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tg-records span { display: inline-block; margin-right: 0.5em; }
+.tg-records .is-human { color: var(--cyan); }
+.tg-records .is-bot { color: #ff4da6; }
+.tg-bare-on { width: 100%; justify-content: center; margin-top: 14px; }
+
+/* "Show only the globe": it fills the window, with one quiet button to come back. */
+.tg-bare-off { display: none; }
+.tg-bare { overflow: hidden; }
+.tg-bare .tg-stage { position: fixed; inset: 0; z-index: 1000; height: auto; min-height: 0; border: 0; background-color: var(--bg, #070711); }
+.tg-bare .tg-stage > :not(#tg-canvas, .tg-bare-off) { display: none; }
+.tg-bare .tg-bare-off {
+  display: grid; place-items: center; position: absolute; right: 14px; top: 14px; width: 44px; height: 44px;
+  background: rgb(12 12 30 / 0.6); border: 1px solid var(--line); border-radius: var(--r); color: var(--text-2); opacity: 0.55; cursor: pointer;
+}
+.tg-bare .tg-bare-off:is(:hover, :focus-visible) { opacity: 1; }
 .tg-human b { color: var(--cyan); }
 .tg-bot b { color: #ff4da6; }
 #tg-day { width: 100%; height: 48px; margin-top: 12px; }
@@ -123,11 +138,15 @@
   .tg-top h1 { font-size: 1.7rem; }
   .tg-status { margin-top: 8px; font-size: 0.85rem; }
   .tg-split { margin-top: 12px; }
+  .tg-records { margin: 10px -112px 0 0; gap: 3px; white-space: normal; }
   .tg-nums b { font-size: 1.3rem; }
   #tg-day, .tg-day-note { display: none; }
   .tg-open { display: inline-flex; position: absolute; right: 18px; top: 18px; z-index: 2; background: rgb(12 12 30 / 0.9); }
   .tg-panel { display: none; right: 18px; top: 70px; z-index: 3; background: rgb(12 12 30 / 0.97); }
-  .tg-panel.is-open { display: block; }
+  .tg-panel.is-open { display: block; max-height: calc(100% - 82px); overflow-y: auto; overscroll-behavior: contain; }
+  .tg-panel fieldset + fieldset { margin-top: 12px; padding-top: 12px; }
+  .tg-layer { padding: 6px 0; }
+  .tg-layer small { display: none; }
   .tg-card { left: 18px; right: 18px; bottom: 80px; width: auto; }
   .tg-controls { bottom: 18px; }
   .tg-about dl { grid-template-columns: 1fr; gap: 4px; }

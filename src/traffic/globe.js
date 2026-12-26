@@ -277,11 +277,24 @@ export function createGlobe(canvas, data, { onHover, onSelect } = {}) {
     h = Math.max(1, canvas.clientHeight);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    // Fit the globe to the smaller side at zoom 1.
-    const reach = w < 760 ? 0.9 : 0.84;
-    const fit = Math.min(1, w / h) * reach;
-    shift = w < 760 ? -0.225 : -0.01; // leave room for the figures above
-    focal = fit * Math.sqrt(3.6 * 3.6 - 1);
+    fit();
+    focal = want.focal;
+    shift = want.shift;
+  };
+  // Size and place the globe at zoom 1. On a phone it goes between the text and the
+  // buttons, with room on top for the arcs, which rise about a third of its radius.
+  const want = { focal: 2.6, shift: 0 };
+  let insets = () => null;
+  const fit = () => {
+    const cover = w < 900 ? insets() : null;
+    let radius = Math.min(h * 0.42, w * (w < 760 ? 0.45 : 0.42)), middle = h / 2;
+    if (cover) {
+      const room = h - cover.top - cover.bottom;
+      radius = Math.max(90, Math.min(radius, room / 2.36));
+      middle = cover.top + 1.3 * radius + Math.max(0, room - 2.36 * radius) / 2;
+    }
+    want.focal = (radius / (h / 2)) * Math.sqrt(3.6 * 3.6 - 1);
+    want.shift = 1 - middle / (h / 2);
   };
 
   /* ── Arcs ── */
@@ -422,6 +435,8 @@ export function createGlobe(canvas, data, { onHover, onSelect } = {}) {
       if (spin && selected < 0 && time > holdUntil) cam.lon += 5 * dt;
     }
     cam.lon = ((cam.lon + 540) % 360) - 180;
+    focal += (want.focal - focal) * ease;
+    shift += (want.shift - shift) * ease;
     nightMix += ((layers.night ? 1 : 0) - nightMix) * ease;
 
     let moved = false;
@@ -558,6 +573,9 @@ export function createGlobe(canvas, data, { onHover, onSelect } = {}) {
   wake();
 
   return {
+    // fn() -> { top, bottom } in px covered by other things, or null
+    insets(fn) { insets = fn; resize(); },
+    refit: () => fit(),
     has: (code) => index.has(code),
     codes: [...index.keys()],
     // paint(code) -> { rgb: [0-255 x3], strength: 0-1 } or null for "no figure"
