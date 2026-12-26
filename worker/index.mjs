@@ -35,13 +35,17 @@ async function cached(name, ttl, load) {
   } catch (err) {
     console.error(`${name}: ${err.message}`);
     if (hit && now - hit.at < 86400) return { status: "stale", ...hit };
-    return { status: err.code || "error", at: null, data: null };
+    // `reason` is the source's own message. It never contains the token.
+    return { status: err.code || "error", reason: err.message, at: null, data: null };
   }
 }
 
 async function getJson(url, headers = {}) {
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).pathname}`);
+  if (!res.ok) {
+    const detail = await res.json().then((b) => b.errors?.[0]?.message, () => null);
+    throw new Error(`HTTP ${res.status} from ${new URL(url).pathname}${detail ? `: ${detail}` : ""}`);
+  }
   return res.json();
 }
 
