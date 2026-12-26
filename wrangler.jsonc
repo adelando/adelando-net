@@ -14,6 +14,10 @@
     // Unknown URLs get dist/404.html with a real 404 status.
     "not_found_handling": "404-page"
   },
+  // Remembers the busiest days shown on /traffic.
+  "kv_namespaces": [{ "binding": "RECORDS", "id": "a75f712ab9704ad588f54a356f1760ba" }],
+  // Checks daily whether yesterday beat a record. The second run is a spare. UTC.
+  "triggers": { "crons": ["17 3 * * *", "17 9 * * *"] },
   // Dev previews (npx wrangler preview, run by Cloudflare for non-production
   // branches such as development). A static site needs no preview-only
   // settings, but Cloudflare requires the block to exist.

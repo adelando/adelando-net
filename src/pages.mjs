@@ -341,7 +341,7 @@ export function trafficPage({ assets }) {
     <dt>Illustrative</dt>
     <dd>The blue and pink traffic arcs. Nobody publishes where every request goes, so each arc starts in a country picked by its real share of traffic, and where it lands is a guess weighted the same way. Attack arcs join real pairs of countries, though the exact spots inside each country are random. Cloudflare counts an attack's target as the country where the attacked site's owner is billed.</dd>
     <dt>Busiest days</dt>
-    <dd>The day in the last 12 months with the most human requests, and the day with the most bot requests. The percentage is their share of all traffic on that day. Days run midnight to midnight UTC.</dd>
+    <dd>The day with the most human requests and the day with the most bot requests, on record since December 2025. Each finished day is checked against the record, and replaces it if it was busier. The percentage is their share of all traffic on that day. Days run midnight to midnight UTC.</dd>
     <dt>Bots or people?</dt>
     <dd>News reports often say bots now outnumber people. Those count web pages only. This page counts every request, including images, scripts and app data, so its bot share is lower.</dd>
     <dt>What it can't see</dt>

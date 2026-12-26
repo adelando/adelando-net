@@ -99,6 +99,8 @@ The page is `trafficPage` in `src/pages.mjs`, with its code in `src/traffic/`. I
 
 Without the token the page still works, but it only shows outages and says traffic isn't connected.
 
+The busiest days are kept in a KV namespace called `adelando-net-records`. A Cron Trigger checks once a day (with one spare run) whether a newer day beat them, so visitors never trigger that search. To start again from the last 52 weeks, delete the `busiest` key.
+
 **Add the token**
 
 1. In Cloudflare, create a Custom Token with the permission **Account → Radar → Read**.

@@ -40,8 +40,8 @@ async function cached(name, ttl, load) {
   }
 }
 
-async function getJson(url, headers = {}) {
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+async function getJson(url, headers = {}, patience = 12000) {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(patience) });
   if (!res.ok) {
     const detail = await res.json().then((b) => b.errors?.[0]?.message, () => null);
     throw new Error(`HTTP ${res.status} from ${new URL(url).pathname}${detail ? `: ${detail}` : ""}`);
@@ -49,12 +49,12 @@ async function getJson(url, headers = {}) {
   return res.json();
 }
 
-async function radar(env, path, params) {
+async function radar(env, path, params, patience) {
   if (!env.RADAR_API_TOKEN) throw Object.assign(new Error("RADAR_API_TOKEN is not set"), { code: "no-token" });
   const query = new URLSearchParams({ format: "json" });
   // A list repeats the parameter, which is how Radar takes several series at once.
   for (const [k, v] of Object.entries(params)) for (const one of [v].flat()) query.append(k, one);
-  const body = await getJson(`${RADAR}${path}?${query}`, { authorization: `Bearer ${env.RADAR_API_TOKEN}` });
+  const body = await getJson(`${RADAR}${path}?${query}`, { authorization: `Bearer ${env.RADAR_API_TOKEN}` }, patience);
   if (!body.success) throw new Error(`Radar refused ${path}`);
   return body.result;
 }
@@ -110,58 +110,67 @@ async function traffic(env) {
   };
 }
 
-/* ── Radar: the busiest day for people and for bots in the last 52 weeks ──
-   Radar gives daily volume on a relative scale, not as a count. That's enough to find
-   the busiest day; the percentage comes from the human/bot split for the same day. */
-function busiestDays(human, bots, split, now) {
-  const botKey = Object.keys(split).find((k) => k !== "timestamps" && isBot(k));
-  const botPart = new Map(split.timestamps.map((t, i) => [t.slice(0, 10), Number(split[botKey]?.[i])]));
-  const top = (serie, share) => {
-    let best = null;
-    serie.timestamps.forEach((t, i) => {
-      const value = Number(serie.values[i]), part = botPart.get(t.slice(0, 10));
-      // Skip today, which isn't over, and any day without a split.
-      if (Date.parse(t) + 864e5 > now || !(value > 0) || !(part > 0 && part < 100)) return;
-      if (!best || value > best.value) best = { value, day: t.slice(0, 10), share: share(part) };
-    });
-    if (!best) throw new Error("No complete days in Radar's yearly figures");
-    return { day: best.day, share: best.share };
-  };
-  return { human: top(human, (p) => 100 - p), bots: top(bots, (p) => p) };
-}
+/* ── The busiest day on record for people and for bots ──
+   Kept in KV (binding RECORDS), so visitors only ever read the stored answer. A daily
+   Cron Trigger compares the record with recent days and replaces it if it's beaten.
 
-/* Radar won't give daily figures for a whole year at once, so ask for four 13-week blocks
-   in one request. Asked for together, they share one scale and can be compared. */
-async function records(env) {
-  const today = Math.floor(Date.now() / 864e5) * 864e5, block = 91 * 864e5;
-  const starts = [4, 3, 2, 1].map((n) => today - n * block);
-  const names = starts.map((_, i) => `block${i}`);
+   "Busiest" means the most requests, not the highest percentage. Radar gives volume on a
+   relative scale that's only comparable within one request, so each check asks for the
+   record day again alongside the last 13 weeks. That also covers any missed checks. */
+const DAY = 864e5, BLOCK = 91 * DAY;
+const dayOf = (t) => t.slice(0, 10);
+
+// The busiest day within a few 13-week blocks (the longest Radar gives daily figures for).
+async function busiestDay(env, cls, starts) {
   const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
-  const year = {
+  const names = starts.map((_, i) => `block${i}`);
+  const query = {
     name: names,
     dateStart: starts.map(iso),
-    dateEnd: starts.map((t) => iso(t + block - 15 * 6e4)),
+    dateEnd: starts.map((t) => iso(t + BLOCK - 15 * 6e4)),
     aggInterval: "1d",
   };
-  const each = (value) => names.map(() => value);
-  const join = (result) => {
-    const out = {};
-    for (const n of names) for (const [k, list] of Object.entries(result[n])) (out[k] ??= []).push(...list);
-    return out;
-  };
-  const daily = async (cls) => {
-    const serie = join(await radar(env, "/http/timeseries", { ...year, botClass: each(cls) }));
-    // On a shared scale only the busiest day of the year is 1. Several would mean each
-    // block was scaled on its own, and the "record" would be meaningless.
-    if (serie.values.filter((v) => Number(v) > 0.999999).length > 1) throw new Error("Radar scaled the blocks separately");
-    return serie;
-  };
-  const [human, bots, split] = await Promise.all([
-    daily("LIKELY_HUMAN"),
-    daily("LIKELY_AUTOMATED"),
-    radar(env, "/http/timeseries_groups/bot_class", year).then(join),
+  const [volume, split] = await Promise.all([
+    radar(env, "/http/timeseries", { ...query, botClass: names.map(() => cls) }, 28000),
+    radar(env, "/http/timeseries_groups/bot_class", query, 28000),
   ]);
-  return busiestDays(human, bots, split, Date.now());
+  const days = new Map(), botPart = new Map();
+  for (const n of names) {
+    volume[n].timestamps.forEach((t, i) => days.set(dayOf(t), Number(volume[n].values[i])));
+    const botKey = Object.keys(split[n]).find((k) => k !== "timestamps" && isBot(k));
+    split[n].timestamps.forEach((t, i) => botPart.set(dayOf(t), Number(split[n][botKey][i])));
+  }
+  // On a shared scale only the busiest day is 1. Several would mean each block was
+  // scaled on its own, and comparing them would be meaningless.
+  if ([...days.values()].filter((v) => v > 0.999999).length > 1) throw new Error("Radar scaled the blocks separately");
+  let best = null;
+  for (const [day, value] of days) {
+    const bots = botPart.get(day);
+    if (value > 0 && bots > 0 && bots < 100 && (!best || value > best.value)) best = { day, value, bots };
+  }
+  if (!best) throw new Error("Radar returned no usable days");
+  return { day: best.day, share: cls === "LIKELY_HUMAN" ? 100 - best.bots : best.bots };
+}
+
+async function updateRecords(env) {
+  const today = Math.floor(Date.now() / DAY) * DAY; // today isn't over, so it can't count yet
+  const recent = today - BLOCK;
+  const old = await env.RECORDS.get("busiest", "json");
+  const check = (cls, record) => {
+    // Nothing stored yet: search the last 52 weeks, once.
+    if (!record) return busiestDay(env, cls, [4, 3, 2, 1].map((n) => today - n * BLOCK));
+    const held = Date.parse(record.day);
+    return busiestDay(env, cls, held < recent ? [held, recent] : [recent]);
+  };
+  const [human, bots] = await Promise.all([check("LIKELY_HUMAN", old?.human), check("LIKELY_AUTOMATED", old?.bots)]);
+  await env.RECORDS.put("busiest", JSON.stringify({ human, bots, checked: new Date().toISOString() }));
+  console.log(`Busiest days: human ${human.day}, bots ${bots.day}`);
+}
+
+async function storedRecords(env) {
+  const saved = await env.RECORDS?.get("busiest", "json");
+  if (!saved) throw Object.assign(new Error("No record stored yet"), { code: "pending" });
+  return saved;
 }
 
 /* ── Radar: attack routes. These country pairs are real, not decoration. ── */
@@ -237,20 +246,32 @@ async function trafficReport(env) {
     cached("attacks", 10 * MIN, () => attacks(env)),
     cached("confirmed", 10 * MIN, () => confirmedOutages(env)),
     cached("drops", 5 * MIN, detectedDrops),
-    cached("records", 6 * 60 * MIN, () => records(env)),
+    cached("busiest", 10 * MIN, () => storedRecords(env)),
   ]);
   return { now: Math.round(Date.now() / 1000), traffic: t, attacks: a, confirmed: c, drops: d, records: r };
 }
 
+let seeding = false;
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === "/api/traffic") {
       if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-      return Response.json(await trafficReport(env), {
+      const report = await trafficReport(env);
+      // First run only: fill the empty store in the background, without holding up the page.
+      if (report.records.status === "pending" && env.RECORDS && env.RADAR_API_TOKEN && !seeding) {
+        seeding = true;
+        ctx.waitUntil(updateRecords(env).catch((e) => console.error(`records: ${e.message}`)).finally(() => { seeding = false; }));
+      }
+      return Response.json(report, {
         headers: { "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" },
       });
     }
     return env.ASSETS.fetch(request);
+  },
+  // Daily, once yesterday's figures are complete (see "triggers" in wrangler.jsonc).
+  async scheduled(event, env) {
+    await updateRecords(env);
   },
 };
