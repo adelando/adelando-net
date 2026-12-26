@@ -51,7 +51,9 @@ async function getJson(url, headers = {}) {
 
 async function radar(env, path, params) {
   if (!env.RADAR_API_TOKEN) throw Object.assign(new Error("RADAR_API_TOKEN is not set"), { code: "no-token" });
-  const query = new URLSearchParams({ format: "json", ...params });
+  const query = new URLSearchParams({ format: "json" });
+  // A list repeats the parameter, which is how Radar takes several series at once.
+  for (const [k, v] of Object.entries(params)) for (const one of [v].flat()) query.append(k, one);
   const body = await getJson(`${RADAR}${path}?${query}`, { authorization: `Bearer ${env.RADAR_API_TOKEN}` });
   if (!body.success) throw new Error(`Radar refused ${path}`);
   return body.result;
@@ -128,14 +130,38 @@ function busiestDays(human, bots, split, now) {
   return { human: top(human, (p) => 100 - p), bots: top(bots, (p) => p) };
 }
 
+/* Radar won't give daily figures for a whole year at once, so ask for four 13-week blocks
+   in one request. Asked for together, they share one scale and can be compared. */
 async function records(env) {
-  const year = { dateRange: "52w", aggInterval: "1d" };
+  const today = Math.floor(Date.now() / 864e5) * 864e5, block = 91 * 864e5;
+  const starts = [4, 3, 2, 1].map((n) => today - n * block);
+  const names = starts.map((_, i) => `block${i}`);
+  const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
+  const year = {
+    name: names,
+    dateStart: starts.map(iso),
+    dateEnd: starts.map((t) => iso(t + block - 15 * 6e4)),
+    aggInterval: "1d",
+  };
+  const each = (value) => names.map(() => value);
+  const join = (result) => {
+    const out = {};
+    for (const n of names) for (const [k, list] of Object.entries(result[n])) (out[k] ??= []).push(...list);
+    return out;
+  };
+  const daily = async (cls) => {
+    const serie = join(await radar(env, "/http/timeseries", { ...year, botClass: each(cls) }));
+    // On a shared scale only the busiest day of the year is 1. Several would mean each
+    // block was scaled on its own, and the "record" would be meaningless.
+    if (serie.values.filter((v) => Number(v) > 0.999999).length > 1) throw new Error("Radar scaled the blocks separately");
+    return serie;
+  };
   const [human, bots, split] = await Promise.all([
-    radar(env, "/http/timeseries", { ...year, botClass: "LIKELY_HUMAN" }),
-    radar(env, "/http/timeseries", { ...year, botClass: "LIKELY_AUTOMATED" }),
-    radar(env, "/http/timeseries_groups/bot_class", year),
+    daily("LIKELY_HUMAN"),
+    daily("LIKELY_AUTOMATED"),
+    radar(env, "/http/timeseries_groups/bot_class", year).then(join),
   ]);
-  return busiestDays(human.serie_0, bots.serie_0, split.serie_0, Date.now());
+  return busiestDays(human, bots, split, Date.now());
 }
 
 /* ── Radar: attack routes. These country pairs are real, not decoration. ── */
