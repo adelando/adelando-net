@@ -339,7 +339,7 @@ export function trafficPage({ assets }) {
     <dt>Real figures</dt>
     <dd>Country colours, the human and bot split, attack routes, outages and the day and night line all come from live sources. This page checks for new figures every few minutes. The traffic and attack figures cover a rolling 24 hours.</dd>
     <dt>Illustrative</dt>
-    <dd>The blue and pink traffic arcs. Nobody publishes where every request goes, so each arc starts in a country picked by its real share of traffic, and where it lands is a guess weighted the same way. Attack arcs join real pairs of countries, though the exact spots inside each country are random.</dd>
+    <dd>The blue and pink traffic arcs. Nobody publishes where every request goes, so each arc starts in a country picked by its real share of traffic, and where it lands is a guess weighted the same way. Attack arcs join real pairs of countries, though the exact spots inside each country are random. Cloudflare counts an attack's target as the country where the attacked site's owner is billed.</dd>
     <dt>What it can't see</dt>
     <dd>Traffic figures only cover requests that pass through Cloudflare. That's a large slice of the web, not all of it.</dd>
     <dt>Detected drops</dt>

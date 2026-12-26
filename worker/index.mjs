@@ -15,7 +15,7 @@ const MIN = 60;
 const memory = new Map();
 
 async function cached(name, ttl, load) {
-  const key = new Request(`https://traffic-cache.internal/v1/${name}`);
+  const key = new Request(`https://traffic-cache.internal/v2/${name}`);
   const store = globalThis.caches?.default;
   const now = Date.now() / 1000;
   let hit = memory.get(name);
@@ -56,28 +56,51 @@ async function radar(env, path, params) {
 /* ── Radar: who sends the traffic, people or bots ── */
 const isBot = (key) => /bot|automated/i.test(key);
 
+const byCountry = (r) => Object.fromEntries(r.top_0.map((x) => [x.clientCountryAlpha2, Number(x.value)]));
+
+/* `volume` is each country's percent of the world's requests. `botPart` is the percent
+   of a country's OWN requests that are bots. (Radar's bot_class ranking gives the second,
+   not a share of the world's bots.) Together they give each country's share of the world's
+   people and of the world's bots. */
+function worldShares(volume, botPart, botShare) {
+  const human = {}, bots = {};
+  let total = 0, botTotal = 0;
+  for (const [code, v] of Object.entries(volume)) {
+    const p = botPart[code];
+    if (!(v > 0) || !Number.isFinite(p)) continue;
+    human[code] = (v * (100 - p)) / (100 - botShare);
+    bots[code] = (v * p) / botShare;
+    total += v;
+    botTotal += v * p;
+  }
+  // The parts must add back up to Radar's own worldwide figure. If they don't, one of
+  // these feeds means something else, and no numbers are better than wrong ones.
+  if (total < 60 || total > 101 || Math.abs(botTotal / total - botShare) > 8) {
+    throw new Error(`Country figures don't add up: ${total.toFixed(1)}% of traffic, ${(botTotal / total).toFixed(1)}% bots against ${botShare}%`);
+  }
+  return { human, bots };
+}
+
 async function traffic(env) {
-  const top = (cls) => radar(env, `/http/top/locations/bot_class/${cls}`, { dateRange: "1d", limit: "200" });
-  const [human, bots, split, hours] = await Promise.all([
-    top("LIKELY_HUMAN"),
-    top("LIKELY_AUTOMATED"),
-    radar(env, "/http/summary/bot_class", { dateRange: "1d" }),
-    radar(env, "/http/timeseries_groups/bot_class", { dateRange: "1d", aggInterval: "1h" }),
+  const day = { dateRange: "1d" };
+  const [volume, bots, split, hours] = await Promise.all([
+    radar(env, "/http/top/locations", { ...day, limit: "200" }),
+    radar(env, "/http/top/locations/bot_class/LIKELY_AUTOMATED", { ...day, limit: "250" }),
+    radar(env, "/http/summary/bot_class", day),
+    radar(env, "/http/timeseries_groups/bot_class", { ...day, aggInterval: "1h" }),
   ]);
-  const shares = (r) => Object.fromEntries(r.top_0.map((x) => [x.clientCountryAlpha2, Number(x.value)]));
   const botKey = Object.keys(split.summary_0).find(isBot);
   const serie = hours.serie_0;
   const botSerie = Object.keys(serie).find((k) => k !== "timestamps" && isBot(k));
   const botShare = Number(split.summary_0[botKey]);
-  if (!Number.isFinite(botShare)) throw new Error("Radar's bot summary changed shape");
+  if (!(botShare > 0 && botShare < 100)) throw new Error("Radar's bot summary changed shape");
   return {
     // Percent of all human (or bot) requests worldwide that came from each country.
-    human: shares(human),
-    bots: shares(bots),
+    ...worldShares(byCountry(volume), byCountry(bots), botShare),
     // Percent of all requests that were bots, and the same for each hour of the last day.
     botShare,
     hours: { t: serie.timestamps, bot: (serie[botSerie] || []).map(Number) },
-    measuredTo: human.meta?.dateRange?.[0]?.endTime || null,
+    measuredTo: volume.meta?.dateRange?.[0]?.endTime || null,
   };
 }
 
