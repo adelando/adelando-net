@@ -290,6 +290,7 @@ export function trafficPage({ assets }) {
   <div class="tg-top">
     <h1>Internet traffic</h1>
     <p class="tg-status" id="tg-status" role="status">Loading live data…</p>
+    <p class="tg-nogl">This browser can't draw the globe because 3D graphics (WebGL 2) are off. The live figures are below.</p>
     <div class="tg-split" id="tg-split" hidden>
       <div class="tg-nums"><span class="tg-human"><b id="tg-human"></b> human</span><span class="tg-bot"><b id="tg-bot"></b> bots</span></div>
       <svg id="tg-day" viewBox="0 0 240 56" preserveAspectRatio="none" role="img" aria-label="Share of bot traffic each hour over the last day"></svg>

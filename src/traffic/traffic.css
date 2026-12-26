@@ -10,7 +10,12 @@
 #tg-canvas:active { cursor: grabbing; }
 #tg-canvas:focus-visible { outline-offset: -4px; }
 .no-globe .tg-controls, .no-globe .tg-panel, .no-globe .tg-open { display: none; }
-.no-globe .tg-stage { height: auto; min-height: 0; }
+.no-globe .tg-stage { height: auto; min-height: 0; padding: clamp(24px, 4vw, 40px); }
+.no-globe :is(.tg-top, .tg-card) { position: relative; inset: auto; width: auto; max-width: 420px; }
+.no-globe .tg-card { margin-top: 24px; }
+.no-globe #tg-canvas { display: none; }
+.tg-nogl { display: none; margin-top: 12px; color: var(--text-2); }
+.no-globe .tg-nogl { display: block; }
 
 .tg-top { position: absolute; left: clamp(20px, 3vw, 40px); top: clamp(20px, 3vw, 36px); width: 290px; pointer-events: none; }
 .tg-top h1 { font-size: clamp(2.1rem, 3.6vw, 3.2rem); font-weight: 800; letter-spacing: -0.045em; line-height: 0.96; }
