@@ -119,6 +119,14 @@ function write() {
   if (t) {
     $("#tg-human").textContent = `${(100 - t.botShare).toFixed(1)}%`;
     $("#tg-bot").textContent = `${t.botShare.toFixed(1)}%`;
+    for (const [id, top] of [["#tg-human-top", report.records?.data?.human], ["#tg-bot-top", report.records?.data?.bots]]) {
+      const note = $(id);
+      note.hidden = !top;
+      if (top) {
+        const day = new Date(top.day).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+        note.replaceChildren("Busiest day", el("br"), day, el("br"), `${top.share.toFixed(1)}% of traffic`);
+      }
+    }
     const b = t.hours.bot;
     if (b.length > 1) {
       const lo = Math.min(...b), hi = Math.max(...b), pad = Math.max(1, (hi - lo) * 0.2);

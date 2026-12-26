@@ -280,7 +280,7 @@ export function createGlobe(canvas, data, { onHover, onSelect } = {}) {
     // Fit the globe to the smaller side at zoom 1.
     const reach = w < 760 ? 0.9 : 0.84;
     const fit = Math.min(1, w / h) * reach;
-    shift = w < 760 ? -0.06 : -0.01; // leave room for the figures above
+    shift = w < 760 ? -0.225 : -0.01; // leave room for the figures above
     focal = fit * Math.sqrt(3.6 * 3.6 - 1);
   };
 

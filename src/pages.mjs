@@ -292,7 +292,7 @@ export function trafficPage({ assets }) {
     <p class="tg-status" id="tg-status" role="status">Loading live data…</p>
     <p class="tg-nogl">This browser can't draw the globe because 3D graphics (WebGL 2) are off. The live figures are below.</p>
     <div class="tg-split" id="tg-split" hidden>
-      <div class="tg-nums"><span class="tg-human"><b id="tg-human"></b> human</span><span class="tg-bot"><b id="tg-bot"></b> bots</span></div>
+      <div class="tg-nums"><span class="tg-human"><b id="tg-human"></b> human<small id="tg-human-top" hidden></small></span><span class="tg-bot"><b id="tg-bot"></b> bots<small id="tg-bot-top" hidden></small></span></div>
       <svg id="tg-day" viewBox="0 0 240 56" preserveAspectRatio="none" role="img" aria-label="Share of bot traffic each hour over the last day"></svg>
       <p class="tg-day-note" id="tg-day-note"></p>
     </div>
@@ -340,6 +340,10 @@ export function trafficPage({ assets }) {
     <dd>Country colours, the human and bot split, attack routes, outages and the day and night line all come from live sources. This page checks for new figures every few minutes. The traffic and attack figures cover a rolling 24 hours.</dd>
     <dt>Illustrative</dt>
     <dd>The blue and pink traffic arcs. Nobody publishes where every request goes, so each arc starts in a country picked by its real share of traffic, and where it lands is a guess weighted the same way. Attack arcs join real pairs of countries, though the exact spots inside each country are random. Cloudflare counts an attack's target as the country where the attacked site's owner is billed.</dd>
+    <dt>Busiest days</dt>
+    <dd>The day in the last 12 months with the most human requests, and the day with the most bot requests. The percentage is their share of all traffic on that day. Days run midnight to midnight UTC.</dd>
+    <dt>Bots or people?</dt>
+    <dd>News reports often say bots now outnumber people. Those count web pages only. This page counts every request, including images, scripts and app data, so its bot share is lower.</dd>
     <dt>What it can't see</dt>
     <dd>Traffic figures only cover requests that pass through Cloudflare. That's a large slice of the web, not all of it.</dd>
     <dt>Detected drops</dt>

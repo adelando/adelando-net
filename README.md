@@ -94,7 +94,7 @@ The page is `trafficPage` in `src/pages.mjs`, with its code in `src/traffic/`. I
 
 | Source | Used for | Needs a token |
 | ------ | -------- | ------------- |
-| [Cloudflare Radar](https://radar.cloudflare.com/) | human and bot traffic, attack routes, confirmed outages | Yes, free |
+| [Cloudflare Radar](https://radar.cloudflare.com/) | human and bot traffic, busiest days, attack routes, confirmed outages | Yes, free |
 | [IODA](https://ioda.inetintel.cc.gatech.edu/) | drops detected in the last day | No |
 
 Without the token the page still works, but it only shows outages and says traffic isn't connected.

@@ -104,6 +104,36 @@ async function traffic(env) {
   };
 }
 
+/* ── Radar: the busiest day for people and for bots in the last 52 weeks ──
+   Radar gives daily volume on a relative scale, not as a count. That's enough to find
+   the busiest day; the percentage comes from the human/bot split for the same day. */
+function busiestDays(human, bots, split, now) {
+  const botKey = Object.keys(split).find((k) => k !== "timestamps" && isBot(k));
+  const botPart = new Map(split.timestamps.map((t, i) => [t.slice(0, 10), Number(split[botKey]?.[i])]));
+  const top = (serie, share) => {
+    let best = null;
+    serie.timestamps.forEach((t, i) => {
+      const value = Number(serie.values[i]), part = botPart.get(t.slice(0, 10));
+      // Skip today, which isn't over, and any day without a split.
+      if (Date.parse(t) + 864e5 > now || !(value > 0) || !(part > 0 && part < 100)) return;
+      if (!best || value > best.value) best = { value, day: t.slice(0, 10), share: share(part) };
+    });
+    if (!best) throw new Error("No complete days in Radar's yearly figures");
+    return { day: best.day, share: best.share };
+  };
+  return { human: top(human, (p) => 100 - p), bots: top(bots, (p) => p) };
+}
+
+async function records(env) {
+  const year = { dateRange: "52w", aggInterval: "1d" };
+  const [human, bots, split] = await Promise.all([
+    radar(env, "/http/timeseries", { ...year, botClass: "LIKELY_HUMAN" }),
+    radar(env, "/http/timeseries", { ...year, botClass: "LIKELY_AUTOMATED" }),
+    radar(env, "/http/timeseries_groups/bot_class", year),
+  ]);
+  return busiestDays(human.serie_0, bots.serie_0, split.serie_0, Date.now());
+}
+
 /* ── Radar: attack routes. These country pairs are real, not decoration. ── */
 async function attacks(env) {
   const r = await radar(env, "/attacks/layer7/top/attacks", { dateRange: "1d", limit: "30" });
@@ -172,13 +202,14 @@ async function detectedDrops() {
 }
 
 async function trafficReport(env) {
-  const [t, a, c, d] = await Promise.all([
+  const [t, a, c, d, r] = await Promise.all([
     cached("traffic", 10 * MIN, () => traffic(env)),
     cached("attacks", 10 * MIN, () => attacks(env)),
     cached("confirmed", 10 * MIN, () => confirmedOutages(env)),
     cached("drops", 5 * MIN, detectedDrops),
+    cached("records", 6 * 60 * MIN, () => records(env)),
   ]);
-  return { now: Math.round(Date.now() / 1000), traffic: t, attacks: a, confirmed: c, drops: d };
+  return { now: Math.round(Date.now() / 1000), traffic: t, attacks: a, confirmed: c, drops: d, records: r };
 }
 
 export default {
